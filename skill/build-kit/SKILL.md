@@ -50,7 +50,7 @@ Write PLAN.md from `plan-template.md` beside this file. In a new project it sits
 
 Send the plan to the reviewer, with PLAN.md as its whole input and this prompt:
 
-> A one-page build plan is your whole view. Report missing steps, wrong order, and checks that cannot fail, each with a one-line reason.
+> A one-page build plan is your whole view. Report missing steps, wrong order, and checks that cannot fail, each with a one-line reason. Then trace the plan: for each In: line, cite the numbered step or steps that deliver it; for each Done when: line, cite a numbered step and its CHECK that demonstrates that exact line; for each numbered step, cite the specific In: line it delivers or the specific part of GOAL it advances. Report each traceability gap with the item and the link it needs.
 
 Fold in the real findings, and commit the plan before step 1. When shaping used much of this session, offer to start the build in a fresh session with PLAN.md as the handover.
 
@@ -98,9 +98,10 @@ While building:
 ## 5. Close
 
 1. Run every step's CHECK and the full tests once more, then check the finished work against GOAL and "Done when", line by line, and tell the user any line it misses.
-2. Rewrite WHERE IT STANDS as finished, and list LATER and NOTED for the user in plain words.
-3. When the user keeps a log or memory system — eg. a worklog, a notes file, an MCP memory tool — record the job there: the problem, what shipped, how it was checked, what stays open. This step is optional; without one, the finished PLAN.md is the record.
-4. Commit, and follow the user's git conventions.
+2. In the final report, write every claim with its verification: `claim — verified by: <run | read in full | spot-checked | untested>, <what was checked>`. Mark claims with no verification as `untested`.
+3. Rewrite WHERE IT STANDS as finished, and list LATER and NOTED for the user in plain words.
+4. When the user keeps a log or memory system — eg. a worklog, a notes file, an MCP memory tool — record the job there: the problem, what shipped, how it was checked, what stays open. This step is optional; without one, the finished PLAN.md is the record.
+5. Commit, and follow the user's git conventions.
 
 ## Brakes
 
