@@ -8,6 +8,9 @@ In:
 Out:
 Done when: <how we will know it works>
 
+## LAYOUT
+<where each part lives, one file or folder per concept — skip for a one- or two-file job>
+
 ## STEPS
 - [ ] 1. <step> · files: <paths> · CHECK: `<command that fails until this works>`
 - [ ] 2. <step> · files: <paths> · CHECK: `<command>`

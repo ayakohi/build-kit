@@ -45,6 +45,8 @@ Write PLAN.md from `plan-template.md` beside this file. In a new project it sits
 - Size each step so its diff can be read in one sitting.
 - Give each step its files and its CHECK: a command that fails until the step works.
 - Write each open question under ASK as `[ASK]` with its default.
+- Write GOAL in the user's own words: quote them, or ask them for one line in their words when the agreed summary was yours. Change it only with their yes, and record the change as a `CHANGED:` line.
+- When the job makes more than a couple of files, fill LAYOUT: where each part lives, one file or folder per concept.
 
 Send the plan to the reviewer, with PLAN.md as its whole input and this prompt:
 
@@ -56,32 +58,34 @@ Fold in the real findings, and commit the plan before step 1. When shaping used 
 
 Start each step with a clean working tree, so the diffs hold only this step's work; commit or set aside unrelated changes first, with the user's yes.
 
+Before each step, run the drift check: re-read GOAL, IN / OUT, DECISIONS and this step's line from PLAN.md itself, never from memory, and confirm the step still serves the GOAL and stays inside IN. When it no longer does, stop and tell the user plainly what drifted; settle it with them as a `CHANGED:` line or a dropped step before building.
+
+Every review below starts with the plan's GOAL and this step's line, so the reviewer can judge the change against them.
+
 For each step, in order:
 
 1. When the step adds behaviour, run its CHECK and watch it fail for the reason this step will remove. When it passes already, or fails for another reason such as a wrong path, fix the CHECK first and say so.
 2. Build it. Send mechanical pieces to the worker and lookups to the reader when the user has them.
-3. Run the CHECK and the project's tests. Stage the step's files with `git add`, then send the reviewer the staged diff (`git diff --cached`) as its whole input, with this prompt:
+3. Run the CHECK and the project's tests. Stage the step's files with `git add`. When the staged diff passes about 400 changed lines (`git diff --cached --shortstat`), stop before review: split the step in PLAN.md into two steps, each with its own CHECK, with a `CHANGED:` line; unstage the second part, run the first part's CHECK and the tests, and review the first part as this step, with its new line as the step line. Then send the reviewer the GOAL, the step and the staged diff (`git diff --cached`) as its whole input, with this prompt:
 
-   > A staged diff for one build step is your whole view. A finding is Blocking when it makes the change wrong in normal use, breaks the plan, loses data, or opens a security hole. Put edge cases, hardening ideas, extra tests and style under Noted. Give each finding its file and line. Reply in exactly this shape: a line VERDICT: APPROVE or VERDICT: FIX, then a heading ## Blocking with a list or the word none, then a heading ## Noted with a list or the word none.
+   > Your whole view is the plan's GOAL and one build step, then that step's staged diff. A finding is Blocking when it makes the change wrong in normal use, breaks the step or the GOAL, reaches outside the step, loses data, or opens a security hole. Put edge cases, hardening ideas, extra tests and style under Noted. Give each finding its file and line. Reply in exactly this shape: a line VERDICT: APPROVE or VERDICT: FIX, then a heading ## Blocking with a list or the word none, then a heading ## Noted with a list or the word none.
 
-4. Fix every red check, failing test and Blocking finding inside this step, and copy the Noted findings worth keeping to NOTED in PLAN.md. Leave the reviewed files staged and keep the fixes unstaged, running `git add -N` on any new file, so `git diff` shows only the fixes. Run the CHECK and the tests, then send the reviewer the Blocking list from its latest review followed by the fixes (`git diff`), with this prompt:
+4. Fix every red check, failing test and Blocking finding inside this step, and copy the Noted findings worth keeping to NOTED in PLAN.md. Leave the reviewed files staged and keep the fixes unstaged, running `git add -N` on any new file, so `git diff` shows only the fixes. Run the CHECK and the tests, then send the reviewer the GOAL and the step, the Blocking list from its latest review, and the fixes (`git diff`), with this prompt:
 
-   > Your whole view is the Blocking findings from the last review of one build step, then the fixes made since. Report whether each earlier finding is fixed and whether the fixes broke anything. A new finding is Blocking when it opens a security hole or makes the change wrong in normal use; put everything else under Noted. Reply in exactly this shape: a line VERDICT: APPROVE or VERDICT: FIX, then a heading ## Blocking with a list or the word none, then a heading ## Noted with a list or the word none.
+   > Your whole view is the plan's GOAL and one build step, the Blocking findings from the last review of that step, then the fixes made since. Report whether each earlier finding is fixed and whether the fixes broke anything. A new finding is Blocking when it opens a security hole or makes the change wrong in normal use; put everything else under Noted. Reply in exactly this shape: a line VERDICT: APPROVE or VERDICT: FIX, then a heading ## Blocking with a list or the word none, then a heading ## Noted with a list or the word none.
 
    On APPROVE with the CHECK and the tests passing, stage the fixes and move on. On FIX, stage the fixes so the next `git diff` holds only the new ones, and repeat this item once. A FIX on that second fixes review counts as a fix that failed twice.
 5. Tick the step in PLAN.md, rewrite WHERE IT STANDS, and commit with a message that starts with the step number — eg. "Step 3: parse page counts".
-6. Show the user the checklist in plain words: what is done, what is current, what is next — eg. "Step 3 of 6 done: the parser reads page counts. Next: saving to disk."
+6. Show the user the checklist in plain words: what is done, what is current, what is next — eg. "Step 3 of 6 done: the parser reads page counts. Next: saving to disk." When your app has a task-list or plan tool, mirror the plan's steps there and keep it current, so the user can follow along live.
 
-When the reviewer is a command-line tool, pipe the input into it — eg. with Codex CLI, from a POSIX shell:
+When the reviewer is a command-line tool, write the GOAL and the step's line to a file — eg. `.git/bk-step.txt` (in a worktree, the path `git rev-parse --git-path bk-step.txt` prints) — and the latest Blocking list to another — eg. `.git/bk-blocking.txt` (in a worktree, the path `git rev-parse --git-path bk-blocking.txt` prints) — so the shell never reads them as code, then pipe the files and the diff into it. Eg. with Codex CLI, from a POSIX shell:
 
 ```bash
-git diff --cached | codex exec -s read-only --skip-git-repo-check --ephemeral "<the review prompt>"
+{ cat "$(git rev-parse --git-path bk-step.txt)"; echo; echo '=== Staged diff ==='; git diff --cached; } | codex exec -s read-only --skip-git-repo-check --ephemeral "<the review prompt>"
 ```
 
-For the fixes review, write the earlier Blocking list to a file first — eg. `.git/bk-blocking.txt` — and pipe the file and the diff together, so the shell never reads the list as code:
-
 ```bash
-{ echo 'Earlier Blocking findings:'; cat .git/bk-blocking.txt; echo; echo '=== Fixes since that review ==='; git diff; } | codex exec -s read-only --skip-git-repo-check --ephemeral "<the fixes review prompt>"
+{ cat "$(git rev-parse --git-path bk-step.txt)"; echo; echo 'Earlier Blocking findings:'; cat "$(git rev-parse --git-path bk-blocking.txt)"; echo; echo '=== Fixes since that review ==='; git diff; } | codex exec -s read-only --skip-git-repo-check --ephemeral "<the fixes review prompt>"
 ```
 
 While building:
@@ -93,7 +97,7 @@ While building:
 
 ## 5. Close
 
-1. Run every step's CHECK and the full tests once more.
+1. Run every step's CHECK and the full tests once more, then check the finished work against GOAL and "Done when", line by line, and tell the user any line it misses.
 2. Rewrite WHERE IT STANDS as finished, and list LATER and NOTED for the user in plain words.
 3. When the user keeps a log or memory system — eg. a worklog, a notes file, an MCP memory tool — record the job there: the problem, what shipped, how it was checked, what stays open. This step is optional; without one, the finished PLAN.md is the record.
 4. Commit, and follow the user's git conventions.
